@@ -33,7 +33,7 @@
     {
       "name": "gcc-asan",
       "displayName": "GCC Debug with ASan and UBSan",
-      "description": "Same as gcc-debug plus address and undefined-behavior sanitizers. Not run in CI.",
+      "description": "Same as gcc-debug plus address and undefined-behavior sanitizers. CI builds this too.",
       "generator": "Ninja",
       "binaryDir": "${sourceDir}/build/gcc-asan",
       "cacheVariables": {
