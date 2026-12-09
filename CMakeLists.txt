@@ -108,6 +108,8 @@ add_library(aerotest
   src/scenario_runner.cpp
   src/results_writer.cpp
   src/mil1553.cpp
+  src/arinc429.cpp
+  src/aircraft_subsystems.cpp
   src/traceability.cpp
   src/event_log.cpp
 )

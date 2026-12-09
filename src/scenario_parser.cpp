@@ -292,7 +292,9 @@ Status YamlScenarioParser::parse(std::string_view yaml, Scenario& out) {
                                            "subsystem entry must be a string");
                 }
                 const std::string sub_name = sub.Scalar();
-                if (sub_name != "air-data" && sub_name != "engine") {
+                if (sub_name != "air-data" && sub_name != "engine" && sub_name != "fuel" &&
+                    sub_name != "navigation" && sub_name != "flight-control" &&
+                    sub_name != "landing-gear") {
                     return Status::failure(Error::InvalidArgument,
                                            "unknown subsystem: " + sub_name);
                 }

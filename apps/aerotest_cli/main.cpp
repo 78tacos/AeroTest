@@ -2,6 +2,8 @@
 // Copyright (c) 2026 Joseph Ogle
 
 #include "aerotest/air_data_subsystem.hpp"
+#include "aerotest/aircraft_subsystems.hpp"
+#include "aerotest/arinc429.hpp"
 #include "aerotest/bus_monitor.hpp"
 #include "aerotest/engine_subsystem.hpp"
 #include "aerotest/fault_injector.hpp"
@@ -30,20 +32,21 @@
 namespace {
 
 void print_help() {
-    std::cout
-        << "aerotest " << aerotest::kVersion
-        << "\n"
-           "Educational CAN & MIL-STD-1553 bus simulator. Not certified. Not flight software.\n"
-           "\n"
-           "Usage:\n"
-           "  aerotest --help\n"
-           "  aerotest --version\n"
-           "  aerotest run <scenario.yaml>\n"
-           "  aerotest demo-1553\n"
-           "  aerotest trace <requirements.csv> <result.json...>\n"
-           "  aerotest bench [iterations]\n"
-           "\n"
-           "The task lists are docs/step-1.md and docs/step-2.md.\n";
+    std::cout << "aerotest " << aerotest::kVersion
+              << "\n"
+                 "Educational CAN, MIL-STD-1553 & ARINC 429 simulator. Not certified. Not flight "
+                 "software.\n"
+                 "\n"
+                 "Usage:\n"
+                 "  aerotest --help\n"
+                 "  aerotest --version\n"
+                 "  aerotest run <scenario.yaml>\n"
+                 "  aerotest demo-1553\n"
+                 "  aerotest demo-429\n"
+                 "  aerotest trace <requirements.csv> <result.json...>\n"
+                 "  aerotest bench [iterations]\n"
+                 "\n"
+                 "The task lists are docs/step-1.md and docs/step-2.md.\n";
 }
 
 int run_scenario_command(const std::filesystem::path& scenario_path) {
@@ -72,6 +75,10 @@ int run_scenario_command(const std::filesystem::path& scenario_path) {
 
     aerotest::AirDataSubsystem air_data;
     aerotest::EngineSubsystem engine;
+    aerotest::FuelSubsystem fuel;
+    aerotest::NavigationSubsystem navigation;
+    aerotest::FlightControlSubsystem flight_control;
+    aerotest::LandingGearSubsystem landing_gear;
     aerotest::TestRunner checks{bus};
     aerotest::FaultInjector faults;
     aerotest::ScenarioRunner runner{bus, checks, faults};
@@ -81,6 +88,14 @@ int run_scenario_command(const std::filesystem::path& scenario_path) {
             runner.add_subsystem(air_data);
         } else if (sub_name == "engine") {
             runner.add_subsystem(engine);
+        } else if (sub_name == "fuel") {
+            runner.add_subsystem(fuel);
+        } else if (sub_name == "navigation") {
+            runner.add_subsystem(navigation);
+        } else if (sub_name == "flight-control") {
+            runner.add_subsystem(flight_control);
+        } else if (sub_name == "landing-gear") {
+            runner.add_subsystem(landing_gear);
         } else {
             std::cerr << "aerotest: unknown subsystem '" << sub_name << "'\n";
             return 2;
@@ -145,7 +160,6 @@ int run_demo_1553() {
         return 2;
     }
 
-    // 1. Poll synthetic engine telemetry (RT 1, SA 1, 4 words) on Bus A.
     aerotest::CommandWord poll_cmd;
     poll_cmd.rt_address = 1U;
     poll_cmd.transmit = true;
@@ -160,7 +174,6 @@ int run_demo_1553() {
         return 1;
     }
 
-    // 2. Disable Bus A to demonstrate automatic redundant failover to Bus B while updating RPM.
     bc.set_channel_enabled(aerotest::BusChannel::BusA, false);
     aerotest::CommandWord set_rpm_cmd;
     set_rpm_cmd.rt_address = 1U;
@@ -174,7 +187,6 @@ int run_demo_1553() {
         return 1;
     }
 
-    // 3. Re-poll on Bus B to confirm updated RPM.
     const aerotest::Status verify_st = bc.execute(poll_cmd, {}, status_word, rx_data);
     if (!verify_st.ok() || rx_data.size() != 4U || rx_data[0].value != 2800U) {
         std::cerr << "aerotest: 1553 post-update poll failed\n";
@@ -186,6 +198,40 @@ int run_demo_1553() {
               << " errors, active_channel=" << aerotest::to_string(bc.active_channel())
               << ", rpm=" << rx_data[0].value << ", egt_c=" << rx_data[1].value
               << ", oil_psi=" << rx_data[2].value << ")\n";
+    return 0;
+}
+
+int run_demo_429() {
+    aerotest::Arinc429Word alt;
+    alt.label = 0203U;
+    alt.sdi = 1U;
+    alt.ssm = aerotest::Arinc429Ssm::NormalOperation;
+    if (!aerotest::Arinc429Word::from_signed_bnr(10500, alt.data).ok()) {
+        return 2;
+    }
+
+    std::uint32_t raw = 0U;
+    if (!alt.encode(raw).ok()) {
+        return 2;
+    }
+
+    aerotest::DecodedArinc429Telemetry decoded;
+    if (!aerotest::decode_arinc429_telemetry(raw, decoded).ok()) {
+        return 1;
+    }
+
+    // Verify corrupted parity is rejected.
+    aerotest::DecodedArinc429Telemetry rejected;
+    const aerotest::Status bad_parity =
+        aerotest::decode_arinc429_telemetry(raw ^ (1U << 31U), rejected);
+    if (bad_parity.code != aerotest::Error::InvalidArgument) {
+        return 1;
+    }
+
+    std::cout << "aerotest demo-429: PASSED (label=" << decoded.label_octal
+              << ", param=" << decoded.parameter_name << ", value=" << decoded.value << ' '
+              << decoded.units << ", ssm=" << aerotest::to_string(decoded.ssm)
+              << ", parity_fault_rejected=true)\n";
     return 0;
 }
 
@@ -249,7 +295,6 @@ int run_bench_command(int argc, char** argv) {
         return 2;
     }
 
-    // Benchmark 1: CAN LoopbackBus round-trip.
     {
         aerotest::LoopbackBus bus;
         (void)bus.open();
@@ -273,7 +318,6 @@ int run_bench_command(int argc, char** argv) {
                             std::chrono::duration<double>(total_end - total_start).count());
     }
 
-    // Benchmark 2: MIL-STD-1553 BC <-> Engine RT telemetry poll.
     {
         aerotest::Mil1553BusController bc;
         aerotest::EngineRemoteTerminal rt{1U};
@@ -321,6 +365,13 @@ int main(int argc, char** argv) {
                 return 2;
             }
             return run_demo_1553();
+        }
+        if (cmd == "demo-429") {
+            if (argc != 2) {
+                std::cerr << "aerotest: usage: aerotest demo-429\n";
+                return 2;
+            }
+            return run_demo_429();
         }
         if (cmd == "trace") {
             return run_trace_command(argc, argv);

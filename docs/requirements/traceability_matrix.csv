@@ -10,3 +10,5 @@ REQ-1553-002,"MIL-STD-1553 BC fails over Bus A to Bus B and detects RT timeout a
 REQ-TEST-001,"Test executive parses YAML scenarios and exports JSON, JUnit XML, and Markdown",scenario_runner,Unit and CLI test
 REQ-TRACE-001,"Traceability matrix aggregates scenario results into verified/failed/unverified",traceability,Unit and CLI test
 REQ-LOG-001,"Structured JSONL event logger records timestamp, run ID, severity, and hex payload",event_log,Unit test
+REQ-SYS-001,"Simulator supports five independent synthetic aircraft subsystems on the CAN bus",aircraft_subsystems,Automated YAML scenario
+REQ-429-001,"ARINC 429 decoder extracts octal labels, SDI, BNR data, SSM, and enforces odd parity",arinc429,Unit test and CLI demo
