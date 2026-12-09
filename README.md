@@ -14,6 +14,8 @@ AeroTest is educational software. It is not certified, it is not DO-178C, and it
 
 ## Roadmap
 
+The full roadmap, including details for later steps, is in [docs/ROADMAP.md](docs/ROADMAP.md).
+
 | Step | What it adds |
 | --- | --- |
 | 1 | Classical CAN message, `Bus`, loopback, SocketCAN / vCAN, fault injection, a recorded test runner. The logic is still [docs/step-1.md](docs/step-1.md) |
@@ -37,6 +39,7 @@ scenarios/            example YAML scenarios
 tests/                GoogleTest specs, plus a separate vCAN binary
 docs/step-1.md        the CAN implementation list
 docs/step-2.md        the scenario implementation list
+docs/ROADMAP.md       the full multi-step roadmap
 docs/cmake.md         the CMake files, line by line
 ```
 
