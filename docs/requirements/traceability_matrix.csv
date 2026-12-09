@@ -1,0 +1,12 @@
+requirement_id,description,component,verification_method
+REQ-CAN-001,"Classical CAN frames validate standard/extended IDs, max 8-byte payload, and empty RTR data",message,Unit test
+REQ-BUS-001,"Loopback bus delivers valid frames FIFO with steady_clock timestamps",loopback_bus,Unit test
+REQ-BUS-002,"Passive BusMonitor records Tx, Rx, and Fault events",bus_monitor,Unit and integration test
+REQ-FLT-001,"Fault injector supports Drop, Corrupt, Delay, and Error faults",fault_injector,Unit and integration test
+REQ-AD-001,"Synthetic air-data node replies to 0x100 with little-endian altitude/airspeed on 0x101",air_data_subsystem,Automated YAML scenario
+REQ-ENG-001,"Drop fault on engine reply 0x201 passes absent expectation by timeout",engine_subsystem,Automated YAML scenario
+REQ-1553-001,"MIL-STD-1553 BC executes deterministic exchange with Engine RT recorded by BM",mil1553,Integration test
+REQ-1553-002,"MIL-STD-1553 BC fails over Bus A to Bus B and detects RT timeout and parity fault",mil1553,Integration test
+REQ-TEST-001,"Test executive parses YAML scenarios and exports JSON, JUnit XML, and Markdown",scenario_runner,Unit and CLI test
+REQ-TRACE-001,"Traceability matrix aggregates scenario results into verified/failed/unverified",traceability,Unit and CLI test
+REQ-LOG-001,"Structured JSONL event logger records timestamp, run ID, severity, and hex payload",event_log,Unit test
