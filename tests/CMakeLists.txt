@@ -65,3 +65,21 @@ set_tests_properties(cli.no_args PROPERTIES
   LABELS "step1"
   PASS_REGULAR_EXPRESSION "docs/step-1.md"
 )
+add_test(
+  NAME cli.run.air_data_smoke
+  COMMAND $<TARGET_FILE:aerotest_cli> run "${CMAKE_SOURCE_DIR}/scenarios/air_data_smoke.yaml"
+  WORKING_DIRECTORY "${CMAKE_CURRENT_BINARY_DIR}"
+)
+set_tests_properties(cli.run.air_data_smoke PROPERTIES
+  LABELS "step2"
+  PASS_REGULAR_EXPRESSION "air-data-smoke: PASSED"
+)
+add_test(
+  NAME cli.run.engine_drop
+  COMMAND $<TARGET_FILE:aerotest_cli> run "${CMAKE_SOURCE_DIR}/scenarios/engine_drop.yaml"
+  WORKING_DIRECTORY "${CMAKE_CURRENT_BINARY_DIR}"
+)
+set_tests_properties(cli.run.engine_drop PROPERTIES
+  LABELS "step2"
+  PASS_REGULAR_EXPRESSION "engine-drop: PASSED"
+)

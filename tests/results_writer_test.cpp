@@ -27,7 +27,7 @@ TEST(ScenarioResult, CountsLikeTheReport) {
     EXPECT_EQ(result.checks[1].requirement_id, "REQ-1");
 }
 
-TEST(JsonResultsWriter, DISABLED_PassIsOneObject) {
+TEST(JsonResultsWriter, PassIsOneObject) {
     ScenarioResult result;
     result.scenario_name = "air-data-smoke";
     result.checks.push_back(CheckResult{"indicated", true, {}, "REQ-AD-001"});
@@ -39,7 +39,7 @@ TEST(JsonResultsWriter, DISABLED_PassIsOneObject) {
               "\"passed\":true,\"requirement\":\"REQ-AD-001\",\"detail\":\"\"}]}\n");
 }
 
-TEST(JsonResultsWriter, DISABLED_EscapesQuoteBackslashAndNewline) {
+TEST(JsonResultsWriter, EscapesQuoteBackslashAndNewline) {
     ScenarioResult result;
     result.scenario_name = "q";
     // Decoded detail is: say "no"\<newline>
@@ -53,7 +53,7 @@ TEST(JsonResultsWriter, DISABLED_EscapesQuoteBackslashAndNewline) {
         "\n");
 }
 
-TEST(JunitResultsWriter, DISABLED_PassAndFailure) {
+TEST(JunitResultsWriter, PassAndFailure) {
     ScenarioResult result;
     result.scenario_name = "suite";
     result.checks.push_back(CheckResult{"ok", true, {}, "REQ-1"});

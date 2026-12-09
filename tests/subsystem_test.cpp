@@ -41,7 +41,7 @@ TEST(EngineSubsystem, NameAndDefaults) {
     EXPECT_EQ(kEngineReplyId, 0x201u);
 }
 
-TEST(AirDataSubsystem, DISABLED_RepliesLittleEndian) {
+TEST(AirDataSubsystem, RepliesLittleEndian) {
     LoopbackBus bus;
     ASSERT_TRUE(bus.open().ok());
     AirDataSubsystem node;
@@ -58,7 +58,7 @@ TEST(AirDataSubsystem, DISABLED_RepliesLittleEndian) {
     EXPECT_EQ(got.data, bytes({100, 0, 50, 0}));
 }
 
-TEST(AirDataSubsystem, DISABLED_IgnoresOtherIds) {
+TEST(AirDataSubsystem, IgnoresOtherIds) {
     LoopbackBus bus;
     ASSERT_TRUE(bus.open().ok());
     AirDataSubsystem node;
@@ -71,7 +71,7 @@ TEST(AirDataSubsystem, DISABLED_IgnoresOtherIds) {
     EXPECT_EQ(bus.queued(), 0u);
 }
 
-TEST(AirDataSubsystem, DISABLED_ClosedBusIsNotOpen) {
+TEST(AirDataSubsystem, ClosedBusIsNotOpen) {
     LoopbackBus bus;
     AirDataSubsystem node;
     Message request;
@@ -82,7 +82,7 @@ TEST(AirDataSubsystem, DISABLED_ClosedBusIsNotOpen) {
     EXPECT_EQ(bus.queued(), 0u);
 }
 
-TEST(EngineSubsystem, DISABLED_RepliesLittleEndian) {
+TEST(EngineSubsystem, RepliesLittleEndian) {
     LoopbackBus bus;
     ASSERT_TRUE(bus.open().ok());
     EngineSubsystem node;
@@ -99,7 +99,7 @@ TEST(EngineSubsystem, DISABLED_RepliesLittleEndian) {
     EXPECT_EQ(got.data, bytes({96, 9, 90, 0}));
 }
 
-TEST(EngineSubsystem, DISABLED_IgnoresOtherIds) {
+TEST(EngineSubsystem, IgnoresOtherIds) {
     LoopbackBus bus;
     ASSERT_TRUE(bus.open().ok());
     EngineSubsystem node;

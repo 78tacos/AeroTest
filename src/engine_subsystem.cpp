@@ -10,12 +10,22 @@ std::string_view EngineSubsystem::name() const noexcept {
 }
 
 Status EngineSubsystem::on_frame(Bus& bus, const Message& received) {
-    // TODO(step-2): task T3 in docs/step-2.md.
-    // Reply to kEngineRequestId with four little-endian bytes. Any other id
-    // returns Ok and sends nothing. Do not modify `received`.
-    (void)bus;
-    (void)received;
-    return Status::not_implemented("EngineSubsystem::on_frame");
+    if (received.id != kEngineRequestId) {
+        return Status::success();
+    }
+    if (!bus.is_open()) {
+        return Status::failure(Error::NotOpen, "bus is not open");
+    }
+
+    Message reply;
+    reply.id = kEngineReplyId;
+    reply.data = {
+        static_cast<std::uint8_t>(rpm & 0xFFu),
+        static_cast<std::uint8_t>((rpm >> 8u) & 0xFFu),
+        static_cast<std::uint8_t>(coolant_c & 0xFFu),
+        static_cast<std::uint8_t>((coolant_c >> 8u) & 0xFFu),
+    };
+    return bus.send(reply);
 }
 
 } // namespace aerotest
