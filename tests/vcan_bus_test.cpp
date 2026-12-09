@@ -32,7 +32,7 @@ constexpr auto kWait = std::chrono::milliseconds{200};
 
 } // namespace
 
-TEST(SocketCanVcan, DISABLED_VcanRoundTrip) {
+TEST(SocketCanVcan, VcanRoundTrip) {
     SocketCanBus bus{"vcan0"};
     const Status opened = bus.open();
     ASSERT_TRUE(opened.ok()) << opened.detail;
@@ -64,7 +64,7 @@ TEST(SocketCanVcan, DISABLED_VcanRoundTrip) {
     EXPECT_TRUE(bus.is_open());
 }
 
-TEST(SocketCanVcan, DISABLED_VcanExtendedRoundTrip) {
+TEST(SocketCanVcan, VcanExtendedRoundTrip) {
     SocketCanBus bus{"vcan0"};
     ASSERT_TRUE(bus.open().ok());
 
@@ -81,7 +81,7 @@ TEST(SocketCanVcan, DISABLED_VcanExtendedRoundTrip) {
     EXPECT_EQ(received.data, message.data);
 }
 
-TEST(SocketCanVcan, DISABLED_VcanRemoteFrame) {
+TEST(SocketCanVcan, VcanRemoteFrame) {
     SocketCanBus bus{"vcan0"};
     ASSERT_TRUE(bus.open().ok());
 

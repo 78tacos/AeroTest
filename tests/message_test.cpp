@@ -40,7 +40,7 @@ TEST(Message, AssigningFieldsRoundTrips) {
     EXPECT_EQ(message.timestamp.count(), 10);
 }
 
-TEST(Message, DISABLED_AcceptsMaxStandardFrame) {
+TEST(Message, AcceptsMaxStandardFrame) {
     Message message;
     message.id = 0x7FF;
     message.data = bytes({1, 2, 3, 4, 5, 6, 7, 8});
@@ -48,7 +48,7 @@ TEST(Message, DISABLED_AcceptsMaxStandardFrame) {
     EXPECT_TRUE(status.ok()) << status.detail;
 }
 
-TEST(Message, DISABLED_AcceptsExtendedPast11Bits) {
+TEST(Message, AcceptsExtendedPast11Bits) {
     Message message;
     message.id = 0x800;
     message.id_kind = IdKind::Extended;
@@ -56,7 +56,7 @@ TEST(Message, DISABLED_AcceptsExtendedPast11Bits) {
     EXPECT_TRUE(status.ok()) << status.detail;
 }
 
-TEST(Message, DISABLED_AcceptsMaxExtendedId) {
+TEST(Message, AcceptsMaxExtendedId) {
     Message message;
     message.id = 0x1FFFFFFF;
     message.id_kind = IdKind::Extended;
@@ -65,7 +65,7 @@ TEST(Message, DISABLED_AcceptsMaxExtendedId) {
     EXPECT_TRUE(status.ok()) << status.detail;
 }
 
-TEST(Message, DISABLED_AcceptsRemoteRequestWithoutData) {
+TEST(Message, AcceptsRemoteRequestWithoutData) {
     Message message;
     message.id = 0x100;
     message.remote_request = true;
@@ -73,7 +73,7 @@ TEST(Message, DISABLED_AcceptsRemoteRequestWithoutData) {
     EXPECT_TRUE(status.ok()) << status.detail;
 }
 
-TEST(Message, DISABLED_RejectsStandardIdPast11Bits) {
+TEST(Message, RejectsStandardIdPast11Bits) {
     Message message;
     message.id = 0x800;
     const Status status = message.validate();
@@ -81,7 +81,7 @@ TEST(Message, DISABLED_RejectsStandardIdPast11Bits) {
     EXPECT_EQ(status.code, Error::InvalidArgument);
 }
 
-TEST(Message, DISABLED_RejectsExtendedIdPast29Bits) {
+TEST(Message, RejectsExtendedIdPast29Bits) {
     Message message;
     message.id = 0x20000000;
     message.id_kind = IdKind::Extended;
@@ -90,7 +90,7 @@ TEST(Message, DISABLED_RejectsExtendedIdPast29Bits) {
     EXPECT_EQ(status.code, Error::InvalidArgument);
 }
 
-TEST(Message, DISABLED_RejectsNinthDataByte) {
+TEST(Message, RejectsNinthDataByte) {
     Message message;
     message.id = 0x10;
     message.data = bytes({1, 2, 3, 4, 5, 6, 7, 8, 9});
@@ -99,7 +99,7 @@ TEST(Message, DISABLED_RejectsNinthDataByte) {
     EXPECT_EQ(status.code, Error::InvalidArgument);
 }
 
-TEST(Message, DISABLED_RejectsRemoteRequestWithData) {
+TEST(Message, RejectsRemoteRequestWithData) {
     Message message;
     message.id = 0x10;
     message.remote_request = true;

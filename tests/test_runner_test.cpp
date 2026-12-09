@@ -61,7 +61,7 @@ TEST(TestRunner, ReportCountsFailures) {
     EXPECT_EQ(report.checks.size(), 2u);
 }
 
-TEST(TestRunner, DISABLED_EchoMatchesOnLoopback) {
+TEST(TestRunner, EchoMatchesOnLoopback) {
     LoopbackBus bus;
     ASSERT_TRUE(bus.open().ok());
     TestRunner runner{bus};
@@ -78,7 +78,7 @@ TEST(TestRunner, DISABLED_EchoMatchesOnLoopback) {
     EXPECT_EQ(message.timestamp.count(), 0);
 }
 
-TEST(TestRunner, DISABLED_ClosedBusIsARecordedFailure) {
+TEST(TestRunner, ClosedBusIsARecordedFailure) {
     LoopbackBus bus;
     TestRunner runner{bus};
     const CheckResult result =
@@ -94,7 +94,7 @@ TEST(TestRunner, DISABLED_ClosedBusIsARecordedFailure) {
     EXPECT_EQ(bus.queued(), 0u);
 }
 
-TEST(TestRunner, DISABLED_TimeoutIsARecordedFailure) {
+TEST(TestRunner, TimeoutIsARecordedFailure) {
     LoopbackBus bus;
     ASSERT_TRUE(bus.open().ok());
     TestRunner runner{bus};
@@ -108,7 +108,7 @@ TEST(TestRunner, DISABLED_TimeoutIsARecordedFailure) {
     EXPECT_EQ(runner.report().failure_count(), 1u);
 }
 
-TEST(TestRunner, DISABLED_MismatchIsARecordedFailure) {
+TEST(TestRunner, MismatchIsARecordedFailure) {
     LoopbackBus bus;
     ASSERT_TRUE(bus.open().ok());
     TestRunner runner{bus};
