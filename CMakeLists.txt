@@ -97,6 +97,7 @@ set_target_properties(yaml-cpp PROPERTIES
 add_library(aerotest
   src/status.cpp
   src/message.cpp
+  src/bus_monitor.cpp
   src/loopback_bus.cpp
   src/socketcan_bus.cpp
   src/fault_injector.cpp
@@ -106,6 +107,9 @@ add_library(aerotest
   src/engine_subsystem.cpp
   src/scenario_runner.cpp
   src/results_writer.cpp
+  src/mil1553.cpp
+  src/traceability.cpp
+  src/event_log.cpp
 )
 target_link_libraries(aerotest PRIVATE yaml-cpp::yaml-cpp)
 # The namespaced name is what tests link, same as an installed package would.

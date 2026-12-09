@@ -3,8 +3,10 @@
 
 #include "aerotest/loopback_bus.hpp"
 
+#include "aerotest/bus_monitor.hpp"
 #include "aerotest/fault_injector.hpp"
 
+#include <string>
 #include <utility>
 
 namespace aerotest {
@@ -30,18 +32,35 @@ Status LoopbackBus::send(const Message& message) {
     }
 
     const auto now = std::chrono::steady_clock::now();
+    const auto now_ns =
+        std::chrono::duration_cast<std::chrono::nanoseconds>(now.time_since_epoch());
     if (FaultInjector* injector = fault_injector(); injector != nullptr) {
         const FaultEffect effect = injector->apply_tx(copy);
         if (!effect.ok()) {
+            if (BusMonitor* mon = monitor(); mon != nullptr) {
+                mon->record(BusRecord{now_ns, std::string(name()), BusDirection::Fault, copy,
+                                      effect.code, "fault injector rejected frame"});
+            }
             return Status::failure(effect.code, "fault injector rejected frame");
         }
         if (!effect.deliver) {
+            if (BusMonitor* mon = monitor(); mon != nullptr) {
+                mon->record(BusRecord{now_ns, std::string(name()), BusDirection::Fault, copy,
+                                      Error::Ok, "dropped by fault injector"});
+            }
             return Status::success();
+        }
+        if (BusMonitor* mon = monitor(); mon != nullptr) {
+            mon->record(
+                BusRecord{now_ns, std::string(name()), BusDirection::Tx, copy, Error::Ok, {}});
         }
         queue_.push_back(Queued{std::move(copy), now + effect.extra_delay});
         return Status::success();
     }
 
+    if (BusMonitor* mon = monitor(); mon != nullptr) {
+        mon->record(BusRecord{now_ns, std::string(name()), BusDirection::Tx, copy, Error::Ok, {}});
+    }
     queue_.push_back(Queued{std::move(copy), now});
     return Status::success();
 }
@@ -62,6 +81,10 @@ Status LoopbackBus::receive(Message& out, std::chrono::milliseconds timeout) {
     Message frame = std::move(queue_.front().message);
     queue_.pop_front();
     frame.timestamp = std::chrono::duration_cast<std::chrono::nanoseconds>(now.time_since_epoch());
+    if (BusMonitor* mon = monitor(); mon != nullptr) {
+        mon->record(BusRecord{
+            frame.timestamp, std::string(name()), BusDirection::Rx, frame, Error::Ok, {}});
+    }
     out = std::move(frame);
     return Status::success();
 }
