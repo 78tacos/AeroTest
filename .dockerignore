@@ -1,5 +1,4 @@
 .git
 build
-*.json
-*.xml
 *.sqlite
+!CMakePresets.json
