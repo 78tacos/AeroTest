@@ -71,3 +71,17 @@ TEST(JunitResultsWriter, PassAndFailure) {
     ASSERT_TRUE(JunitResultsWriter{}.write(result, out).ok());
     EXPECT_EQ(out.str(), kXml);
 }
+
+TEST(MarkdownResultsWriter, FormatsSummaryAndCheckTable) {
+    ScenarioResult result;
+    result.scenario_name = "air-data-smoke";
+    result.checks.push_back(CheckResult{"indicated", true, {}, "REQ-AD-001"});
+    result.checks.push_back(CheckResult{"timeout", false, "no reply", "REQ-AD-002"});
+
+    std::ostringstream out;
+    ASSERT_TRUE(aerotest::MarkdownResultsWriter{}.write(result, out).ok());
+    EXPECT_NE(out.str().find("# Verification Report: air-data-smoke"), std::string::npos);
+    EXPECT_NE(out.str().find("- **Result:** FAILED"), std::string::npos);
+    EXPECT_NE(out.str().find("| indicated | REQ-AD-001 | PASS |  |"), std::string::npos);
+    EXPECT_NE(out.str().find("| timeout | REQ-AD-002 | FAIL | no reply |"), std::string::npos);
+}

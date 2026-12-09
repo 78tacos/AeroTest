@@ -16,6 +16,7 @@ add_executable(aerotest_tests
   version_test.cpp
   status_test.cpp
   message_test.cpp
+  bus_monitor_test.cpp
   loopback_bus_test.cpp
   socketcan_bus_test.cpp
   fault_injector_test.cpp
@@ -24,6 +25,9 @@ add_executable(aerotest_tests
   subsystem_test.cpp
   scenario_runner_test.cpp
   results_writer_test.cpp
+  mil1553_test.cpp
+  traceability_test.cpp
+  event_log_test.cpp
 )
 target_link_libraries(aerotest_tests PRIVATE aerotest::aerotest GTest::gtest_main)
 target_compile_definitions(aerotest_tests PRIVATE
@@ -82,4 +86,14 @@ add_test(
 set_tests_properties(cli.run.engine_drop PROPERTIES
   LABELS "step2"
   PASS_REGULAR_EXPRESSION "engine-drop: PASSED"
+)
+add_test(NAME cli.demo_1553 COMMAND $<TARGET_FILE:aerotest_cli> demo-1553)
+set_tests_properties(cli.demo_1553 PROPERTIES
+  LABELS "step3"
+  PASS_REGULAR_EXPRESSION "aerotest demo-1553: PASSED"
+)
+add_test(NAME cli.bench COMMAND $<TARGET_FILE:aerotest_cli> bench 200)
+set_tests_properties(cli.bench PROPERTIES
+  LABELS "step5"
+  PASS_REGULAR_EXPRESSION "mil1553_bc_rt: count=200"
 )

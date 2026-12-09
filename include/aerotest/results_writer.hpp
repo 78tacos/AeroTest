@@ -91,4 +91,9 @@ class JunitResultsWriter final : public ResultsWriter {
     Status write(const ScenarioResult& result, std::ostream& out) const override;
 };
 
+class MarkdownResultsWriter final : public ResultsWriter {
+  public:
+    Status write(const ScenarioResult& result, std::ostream& out) const override;
+};
+
 } // namespace aerotest

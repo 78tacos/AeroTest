@@ -104,4 +104,25 @@ Status JunitResultsWriter::write(const ScenarioResult& result, std::ostream& out
     return Status::success();
 }
 
+Status MarkdownResultsWriter::write(const ScenarioResult& result, std::ostream& out) const {
+    const std::size_t total = result.checks.size();
+    const std::size_t failed = result.failure_count();
+    const std::size_t passed = total - failed;
+
+    out << "# Verification Report: " << result.scenario_name << "\n\n";
+    out << "- **Result:** " << (result.passed() ? "PASSED" : "FAILED") << '\n';
+    out << "- **Checks:** " << passed << '/' << total << " passed (" << failed << " failed)\n\n";
+    out << "| Check | Requirement | Result | Detail |\n";
+    out << "| --- | --- | --- | --- |\n";
+    for (const CheckResult& check : result.checks) {
+        out << "| " << check.name << " | "
+            << (check.requirement_id.empty() ? "-" : check.requirement_id) << " | "
+            << (check.passed ? "PASS" : "FAIL") << " | " << check.detail << " |\n";
+    }
+    if (!out) {
+        return Status::failure(Error::Io, "failed to write Markdown results");
+    }
+    return Status::success();
+}
+
 } // namespace aerotest
