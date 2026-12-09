@@ -3,6 +3,8 @@
 
 #include "aerotest/socketcan_bus.hpp"
 
+#include "aerotest/bus_monitor.hpp"
+
 #include <cerrno>
 #include <chrono>
 #include <cstring>
@@ -108,7 +110,7 @@ Status SocketCanBus::send(const Message& message) {
         raw_id |= CAN_RTR_FLAG;
     }
     frame.can_id = raw_id;
-    frame.can_dlc = message.remote_request ? 0u : static_cast<std::uint8_t>(message.data.size());
+    frame.can_dlc = message.remote_request ? 0U : static_cast<std::uint8_t>(message.data.size());
     if (!message.remote_request && !message.data.empty()) {
         std::memcpy(frame.data, message.data.data(), message.data.size());
     }
@@ -116,6 +118,12 @@ Status SocketCanBus::send(const Message& message) {
     const ssize_t written = ::write(socket_fd_, &frame, sizeof(frame));
     if (written != static_cast<ssize_t>(sizeof(frame))) {
         return io_error("write", errno);
+    }
+    if (BusMonitor* mon = monitor(); mon != nullptr) {
+        const auto now_ns = std::chrono::duration_cast<std::chrono::nanoseconds>(
+            std::chrono::steady_clock::now().time_since_epoch());
+        mon->record(
+            BusRecord{now_ns, std::string(name()), BusDirection::Tx, message, Error::Ok, {}});
     }
     return Status::success();
 }
@@ -157,18 +165,22 @@ Status SocketCanBus::receive(Message& out, std::chrono::milliseconds timeout) {
     }
 
     Message received;
-    const bool extended = (frame.can_id & CAN_EFF_FLAG) != 0u;
-    const bool rtr = (frame.can_id & CAN_RTR_FLAG) != 0u;
+    const bool extended = (frame.can_id & CAN_EFF_FLAG) != 0U;
+    const bool rtr = (frame.can_id & CAN_RTR_FLAG) != 0U;
     received.id_kind = extended ? IdKind::Extended : IdKind::Standard;
     received.id = frame.can_id & (extended ? CAN_EFF_MASK : CAN_SFF_MASK);
     received.remote_request = rtr;
     if (!rtr) {
-        const std::size_t dlc = frame.can_dlc <= 8u ? frame.can_dlc : 8u;
+        const std::size_t dlc = frame.can_dlc <= 8U ? frame.can_dlc : 8U;
         received.data.assign(frame.data, frame.data + dlc);
     }
     received.timestamp = std::chrono::duration_cast<std::chrono::nanoseconds>(
         std::chrono::steady_clock::now().time_since_epoch());
 
+    if (BusMonitor* mon = monitor(); mon != nullptr) {
+        mon->record(BusRecord{
+            received.timestamp, std::string(name()), BusDirection::Rx, received, Error::Ok, {}});
+    }
     out = std::move(received);
     return Status::success();
 }

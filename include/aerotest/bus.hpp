@@ -10,6 +10,7 @@
 
 namespace aerotest {
 
+class BusMonitor;
 class FaultInjector;
 
 /// Something that can open, send one frame, and receive one frame.
@@ -50,16 +51,21 @@ class Bus {
     virtual Status receive(Message& out, std::chrono::milliseconds timeout) = 0;
 
     /// Non-owning. The caller keeps the injector alive. Pass nullptr to detach.
-    /// Storing the pointer is already implemented. Honoring it inside `send` is task T5.
     void set_fault_injector(FaultInjector* injector) noexcept { injector_ = injector; }
 
     [[nodiscard]] FaultInjector* fault_injector() const noexcept { return injector_; }
+
+    /// Non-owning passive monitor tap. Pass nullptr to detach.
+    void set_monitor(BusMonitor* monitor) noexcept { monitor_ = monitor; }
+
+    [[nodiscard]] BusMonitor* monitor() const noexcept { return monitor_; }
 
   protected:
     Bus() = default;
 
   private:
     FaultInjector* injector_{nullptr};
+    BusMonitor* monitor_{nullptr};
 };
 
 } // namespace aerotest
