@@ -28,6 +28,8 @@ add_executable(aerotest_tests
   mil1553_test.cpp
   arinc429_test.cpp
   aircraft_subsystems_test.cpp
+  results_store_test.cpp
+  sim_clock_test.cpp
   traceability_test.cpp
   event_log_test.cpp
 )
@@ -88,6 +90,15 @@ add_test(
 set_tests_properties(cli.run.engine_drop PROPERTIES
   LABELS "step2"
   PASS_REGULAR_EXPRESSION "engine-drop: PASSED"
+)
+add_test(
+  NAME cli.run.engine_delay
+  COMMAND $<TARGET_FILE:aerotest_cli> run "${CMAKE_SOURCE_DIR}/scenarios/engine_delay.yaml"
+  WORKING_DIRECTORY "${CMAKE_CURRENT_BINARY_DIR}"
+)
+set_tests_properties(cli.run.engine_delay PROPERTIES
+  LABELS "step10"
+  PASS_REGULAR_EXPRESSION "engine-delay: PASSED"
 )
 add_test(
   NAME cli.run.aircraft_systems_smoke

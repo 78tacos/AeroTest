@@ -25,10 +25,10 @@ jobs:
       - name: Checkout
         uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
 
-      - name: Install compilers and Ninja
+      - name: Install compilers, Ninja, and SQLite
         run: |
           sudo apt-get update
-          sudo apt-get install -y ninja-build cmake g++ clang
+          sudo apt-get install -y ninja-build cmake g++ clang libsqlite3-dev
           # Clang links with the newest GCC it detects. On Ubuntu 24.04 that
           # can be newer than /usr/bin/g++, and the link then fails with
           # "cannot find -lstdc++" until that GCC's -dev package is installed.

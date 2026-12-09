@@ -1,0 +1,32 @@
+# Synthetic engine delay fault scenario.
+# Arms a 30ms delay on engine reply 513 (0x201), sends request 512 (0x200),
+# waits 50ms, and verifies the delayed reply arrives intact.
+
+name: engine-delay
+description: A delay fault holds the engine reply until the wait step elapses.
+bus: loopback
+subsystems:
+  - engine
+steps:
+  - name: arm delay on engine reply
+    requirement: REQ-FLT-001
+    inject:
+      kind: delay
+      match_id: 513
+      delay_ms: 30
+      remaining: 1
+  - name: request engine telemetry
+    requirement: REQ-FLT-001
+    send:
+      id: 512
+      data: []
+  - name: wait past injected delay
+    requirement: REQ-FLT-001
+    wait:
+      ms: 50
+  - name: delayed engine reply arrives
+    requirement: REQ-FLT-001
+    expect:
+      id: 513
+      data: [96, 9, 90, 0]
+      timeout_ms: 20
