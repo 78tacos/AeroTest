@@ -6,10 +6,22 @@
 namespace aerotest {
 
 const char* to_string(Error error) {
-    // TODO(step-1): task T1 in docs/step-1.md.
-    // Return the spelling listed there for every enumerator.
-    // Do not add a `default` label. A default hides a new enumerator from -Wswitch.
-    (void)error;
+    switch (error) {
+    case Error::Ok:
+        return "ok";
+    case Error::NotOpen:
+        return "not_open";
+    case Error::Timeout:
+        return "timeout";
+    case Error::InvalidArgument:
+        return "invalid_argument";
+    case Error::Io:
+        return "io";
+    case Error::FaultInjected:
+        return "fault_injected";
+    case Error::NotImplemented:
+        return "not_implemented";
+    }
     return "unknown";
 }
 

@@ -53,7 +53,7 @@ TEST(LoopbackBus, FaultSlotStartsEmpty) {
     EXPECT_EQ(bus.fault_injector(), &injector);
 }
 
-TEST(LoopbackBus, DISABLED_OpenThenIsOpen) {
+TEST(LoopbackBus, OpenThenIsOpen) {
     LoopbackBus bus;
     const Status status = bus.open();
     ASSERT_TRUE(status.ok()) << status.detail;
@@ -61,7 +61,7 @@ TEST(LoopbackBus, DISABLED_OpenThenIsOpen) {
     EXPECT_EQ(bus.queued(), 0u);
 }
 
-TEST(LoopbackBus, DISABLED_SecondOpenKeepsQueuedFrames) {
+TEST(LoopbackBus, SecondOpenKeepsQueuedFrames) {
     LoopbackBus bus;
     ASSERT_TRUE(bus.open().ok());
     const Message message = frame(0x11, {0x01});
@@ -73,7 +73,7 @@ TEST(LoopbackBus, DISABLED_SecondOpenKeepsQueuedFrames) {
     EXPECT_EQ(bus.queued(), 1u);
 }
 
-TEST(LoopbackBus, DISABLED_CloseWhenClosedIsOk) {
+TEST(LoopbackBus, CloseWhenClosedIsOk) {
     LoopbackBus bus;
     const Status status = bus.close();
     EXPECT_TRUE(status.ok()) << status.detail;
@@ -81,7 +81,7 @@ TEST(LoopbackBus, DISABLED_CloseWhenClosedIsOk) {
     EXPECT_EQ(bus.queued(), 0u);
 }
 
-TEST(LoopbackBus, DISABLED_CloseDropsQueuedFrames) {
+TEST(LoopbackBus, CloseDropsQueuedFrames) {
     LoopbackBus bus;
     ASSERT_TRUE(bus.open().ok());
     ASSERT_TRUE(bus.send(frame(0x11, {0x01})).ok());
@@ -94,14 +94,14 @@ TEST(LoopbackBus, DISABLED_CloseDropsQueuedFrames) {
     EXPECT_EQ(after.code, Error::NotOpen);
 }
 
-TEST(LoopbackBus, DISABLED_SendBeforeOpen) {
+TEST(LoopbackBus, SendBeforeOpen) {
     LoopbackBus bus;
     const Status status = bus.send(frame(0x1, {0x02}));
     EXPECT_EQ(status.code, Error::NotOpen);
     EXPECT_EQ(bus.queued(), 0u);
 }
 
-TEST(LoopbackBus, DISABLED_ReceiveBeforeOpen) {
+TEST(LoopbackBus, ReceiveBeforeOpen) {
     LoopbackBus bus;
     Message out = frame(0x55, {0x09});
     const Status status = bus.receive(out, std::chrono::milliseconds{0});
@@ -110,7 +110,7 @@ TEST(LoopbackBus, DISABLED_ReceiveBeforeOpen) {
     EXPECT_EQ(out.data, bytes({0x09}));
 }
 
-TEST(LoopbackBus, DISABLED_NegativeTimeoutIsInvalid) {
+TEST(LoopbackBus, NegativeTimeoutIsInvalid) {
     LoopbackBus bus;
     ASSERT_TRUE(bus.open().ok());
     ASSERT_TRUE(bus.send(frame(0x1, {0x01})).ok());
@@ -127,7 +127,7 @@ TEST(LoopbackBus, DISABLED_NegativeTimeoutIsInvalid) {
     EXPECT_EQ(taken.id, 0x1u);
 }
 
-TEST(LoopbackBus, DISABLED_RejectsInvalidFrame) {
+TEST(LoopbackBus, RejectsInvalidFrame) {
     LoopbackBus bus;
     ASSERT_TRUE(bus.open().ok());
     Message message = frame(0x1, {1, 2, 3, 4, 5, 6, 7, 8, 9});
@@ -137,7 +137,7 @@ TEST(LoopbackBus, DISABLED_RejectsInvalidFrame) {
     EXPECT_EQ(message.data.size(), 9u);
 }
 
-TEST(LoopbackBus, DISABLED_RoundTrip) {
+TEST(LoopbackBus, RoundTrip) {
     LoopbackBus bus;
     ASSERT_TRUE(bus.open().ok());
 
@@ -161,7 +161,7 @@ TEST(LoopbackBus, DISABLED_RoundTrip) {
     EXPECT_EQ(bus.queued(), 0u);
 }
 
-TEST(LoopbackBus, DISABLED_FifoOrder) {
+TEST(LoopbackBus, FifoOrder) {
     LoopbackBus bus;
     ASSERT_TRUE(bus.open().ok());
     ASSERT_TRUE(bus.send(frame(0x1, {0x01})).ok());
@@ -176,7 +176,7 @@ TEST(LoopbackBus, DISABLED_FifoOrder) {
     EXPECT_EQ(bus.queued(), 0u);
 }
 
-TEST(LoopbackBus, DISABLED_ReceiveOnEmptyTimesOut) {
+TEST(LoopbackBus, ReceiveOnEmptyTimesOut) {
     LoopbackBus bus;
     ASSERT_TRUE(bus.open().ok());
     Message out = frame(0x7, {0x03});
@@ -186,7 +186,7 @@ TEST(LoopbackBus, DISABLED_ReceiveOnEmptyTimesOut) {
     EXPECT_EQ(out.data, bytes({0x03}));
 }
 
-TEST(LoopbackBus, DISABLED_TimeoutLeavesOutputUntouched) {
+TEST(LoopbackBus, TimeoutLeavesOutputUntouched) {
     LoopbackBus bus;
     ASSERT_TRUE(bus.open().ok());
     Message out;
@@ -198,7 +198,7 @@ TEST(LoopbackBus, DISABLED_TimeoutLeavesOutputUntouched) {
     EXPECT_EQ(out.data, bytes({0x09}));
 }
 
-TEST(LoopbackBus, DISABLED_StampsTimestamp) {
+TEST(LoopbackBus, StampsTimestamp) {
     LoopbackBus bus;
     ASSERT_TRUE(bus.open().ok());
     const auto before = std::chrono::steady_clock::now().time_since_epoch();
@@ -209,7 +209,7 @@ TEST(LoopbackBus, DISABLED_StampsTimestamp) {
     EXPECT_GE(received.timestamp, before);
 }
 
-TEST(LoopbackBus, DISABLED_DropFaultIsNotDelivered) {
+TEST(LoopbackBus, DropFaultIsNotDelivered) {
     LoopbackBus bus;
     ASSERT_TRUE(bus.open().ok());
     FaultInjector injector;
@@ -226,7 +226,7 @@ TEST(LoopbackBus, DISABLED_DropFaultIsNotDelivered) {
     EXPECT_EQ(bus.receive(out, std::chrono::milliseconds{0}).code, Error::Timeout);
 }
 
-TEST(LoopbackBus, DISABLED_CorruptFaultChangesOnlyTheCopy) {
+TEST(LoopbackBus, CorruptFaultChangesOnlyTheCopy) {
     LoopbackBus bus;
     ASSERT_TRUE(bus.open().ok());
     FaultInjector injector;
@@ -248,7 +248,7 @@ TEST(LoopbackBus, DISABLED_CorruptFaultChangesOnlyTheCopy) {
     EXPECT_EQ(received.data, bytes({0xFE}));
 }
 
-TEST(LoopbackBus, DISABLED_ErrorFaultFailsTheSend) {
+TEST(LoopbackBus, ErrorFaultFailsTheSend) {
     LoopbackBus bus;
     ASSERT_TRUE(bus.open().ok());
     FaultInjector injector;
@@ -262,7 +262,7 @@ TEST(LoopbackBus, DISABLED_ErrorFaultFailsTheSend) {
     EXPECT_EQ(bus.queued(), 0u);
 }
 
-TEST(LoopbackBus, DISABLED_DelayFaultWaitsForTheClock) {
+TEST(LoopbackBus, DelayFaultWaitsForTheClock) {
     LoopbackBus bus;
     ASSERT_TRUE(bus.open().ok());
     FaultInjector injector;

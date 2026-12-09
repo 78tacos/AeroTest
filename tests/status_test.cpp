@@ -27,7 +27,7 @@ TEST(Status, OkIsTheOnlySuccess) {
     EXPECT_EQ(closed.detail, "closed");
 }
 
-TEST(Status, DISABLED_ToStringSpellsEveryError) {
+TEST(Status, ToStringSpellsEveryError) {
     EXPECT_STREQ(aerotest::to_string(Error::Ok), "ok");
     EXPECT_STREQ(aerotest::to_string(Error::NotOpen), "not_open");
     EXPECT_STREQ(aerotest::to_string(Error::Timeout), "timeout");

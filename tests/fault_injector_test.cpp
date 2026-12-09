@@ -42,7 +42,7 @@ TEST(FaultInjector, ClearOnEmptyIsSafe) {
     EXPECT_EQ(injector.pending(), 0u);
 }
 
-TEST(FaultInjector, DISABLED_ArmIncreasesPending) {
+TEST(FaultInjector, ArmIncreasesPending) {
     FaultInjector injector;
     const Status first = injector.arm(FaultSpec{});
     ASSERT_TRUE(first.ok()) << first.detail;
@@ -53,7 +53,7 @@ TEST(FaultInjector, DISABLED_ArmIncreasesPending) {
     EXPECT_EQ(injector.pending(), 2u);
 }
 
-TEST(FaultInjector, DISABLED_RejectsZeroRemaining) {
+TEST(FaultInjector, RejectsZeroRemaining) {
     FaultInjector injector;
     FaultSpec spec;
     spec.remaining = 0;
@@ -62,7 +62,7 @@ TEST(FaultInjector, DISABLED_RejectsZeroRemaining) {
     EXPECT_EQ(injector.pending(), 0u);
 }
 
-TEST(FaultInjector, DISABLED_RejectsRemainingBelowMinusOne) {
+TEST(FaultInjector, RejectsRemainingBelowMinusOne) {
     FaultInjector injector;
     FaultSpec spec;
     spec.remaining = -2;
@@ -71,7 +71,7 @@ TEST(FaultInjector, DISABLED_RejectsRemainingBelowMinusOne) {
     EXPECT_EQ(injector.pending(), 0u);
 }
 
-TEST(FaultInjector, DISABLED_EmptyInjectorPassesThrough) {
+TEST(FaultInjector, EmptyInjectorPassesThrough) {
     FaultInjector injector;
     Message message = payload(0x1, {0x11});
     const FaultEffect effect = injector.apply_tx(message);
@@ -82,7 +82,7 @@ TEST(FaultInjector, DISABLED_EmptyInjectorPassesThrough) {
     EXPECT_EQ(injector.pending(), 0u);
 }
 
-TEST(FaultInjector, DISABLED_DropSuppressesDelivery) {
+TEST(FaultInjector, DropSuppressesDelivery) {
     FaultInjector injector;
     FaultSpec spec;
     spec.kind = FaultKind::Drop;
@@ -96,7 +96,7 @@ TEST(FaultInjector, DISABLED_DropSuppressesDelivery) {
     EXPECT_EQ(injector.pending(), 0u);
 }
 
-TEST(FaultInjector, DISABLED_CorruptFlipsTheByte) {
+TEST(FaultInjector, CorruptFlipsTheByte) {
     FaultInjector injector;
     FaultSpec spec;
     spec.kind = FaultKind::Corrupt;
@@ -113,7 +113,7 @@ TEST(FaultInjector, DISABLED_CorruptFlipsTheByte) {
     EXPECT_EQ(injector.pending(), 0u);
 }
 
-TEST(FaultInjector, DISABLED_CorruptRejectsABadIndex) {
+TEST(FaultInjector, CorruptRejectsABadIndex) {
     FaultInjector injector;
     FaultSpec spec;
     spec.kind = FaultKind::Corrupt;
@@ -129,7 +129,7 @@ TEST(FaultInjector, DISABLED_CorruptRejectsABadIndex) {
     EXPECT_EQ(injector.pending(), 1u);
 }
 
-TEST(FaultInjector, DISABLED_ErrorReportsFaultInjected) {
+TEST(FaultInjector, ErrorReportsFaultInjected) {
     FaultInjector injector;
     FaultSpec spec;
     spec.kind = FaultKind::Error;
@@ -143,7 +143,7 @@ TEST(FaultInjector, DISABLED_ErrorReportsFaultInjected) {
     EXPECT_EQ(injector.pending(), 0u);
 }
 
-TEST(FaultInjector, DISABLED_DelaySetsExtraDelay) {
+TEST(FaultInjector, DelaySetsExtraDelay) {
     FaultInjector injector;
     FaultSpec spec;
     spec.kind = FaultKind::Delay;
@@ -159,7 +159,7 @@ TEST(FaultInjector, DISABLED_DelaySetsExtraDelay) {
     EXPECT_EQ(injector.pending(), 0u);
 }
 
-TEST(FaultInjector, DISABLED_OtherIdsDoNotMatch) {
+TEST(FaultInjector, OtherIdsDoNotMatch) {
     FaultInjector injector;
     FaultSpec spec;
     spec.kind = FaultKind::Corrupt;
@@ -176,7 +176,7 @@ TEST(FaultInjector, DISABLED_OtherIdsDoNotMatch) {
     EXPECT_EQ(injector.pending(), 1u);
 }
 
-TEST(FaultInjector, DISABLED_RemainingCountsDown) {
+TEST(FaultInjector, RemainingCountsDown) {
     FaultInjector injector;
     FaultSpec spec;
     spec.kind = FaultKind::Drop;
@@ -194,7 +194,7 @@ TEST(FaultInjector, DISABLED_RemainingCountsDown) {
     EXPECT_EQ(injector.pending(), 0u);
 }
 
-TEST(FaultInjector, DISABLED_NegativeOneDoesNotExpire) {
+TEST(FaultInjector, NegativeOneDoesNotExpire) {
     FaultInjector injector;
     FaultSpec spec;
     spec.kind = FaultKind::Drop;
@@ -208,7 +208,7 @@ TEST(FaultInjector, DISABLED_NegativeOneDoesNotExpire) {
     EXPECT_EQ(injector.pending(), 1u);
 }
 
-TEST(FaultInjector, DISABLED_FirstArmedFaultWins) {
+TEST(FaultInjector, FirstArmedFaultWins) {
     FaultInjector injector;
 
     FaultSpec drop;
@@ -236,7 +236,7 @@ TEST(FaultInjector, DISABLED_FirstArmedFaultWins) {
     EXPECT_EQ(injector.pending(), 0u);
 }
 
-TEST(FaultInjector, DISABLED_ClearForgetsArmedFaults) {
+TEST(FaultInjector, ClearForgetsArmedFaults) {
     FaultInjector injector;
     ASSERT_TRUE(injector.arm(FaultSpec{}).ok());
     ASSERT_TRUE(injector.arm(FaultSpec{}).ok());

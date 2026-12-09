@@ -10,12 +10,22 @@ std::string_view AirDataSubsystem::name() const noexcept {
 }
 
 Status AirDataSubsystem::on_frame(Bus& bus, const Message& received) {
-    // TODO(step-2): task T3 in docs/step-2.md.
-    // Reply to kAirDataRequestId with four little-endian bytes. Any other id
-    // returns Ok and sends nothing. Do not modify `received`.
-    (void)bus;
-    (void)received;
-    return Status::not_implemented("AirDataSubsystem::on_frame");
+    if (received.id != kAirDataRequestId) {
+        return Status::success();
+    }
+    if (!bus.is_open()) {
+        return Status::failure(Error::NotOpen, "bus is not open");
+    }
+
+    Message reply;
+    reply.id = kAirDataReplyId;
+    reply.data = {
+        static_cast<std::uint8_t>(altitude_ft & 0xFFu),
+        static_cast<std::uint8_t>((altitude_ft >> 8u) & 0xFFu),
+        static_cast<std::uint8_t>(airspeed_kt & 0xFFu),
+        static_cast<std::uint8_t>((airspeed_kt >> 8u) & 0xFFu),
+    };
+    return bus.send(reply);
 }
 
 } // namespace aerotest

@@ -34,7 +34,7 @@ TEST(SocketCanBus, FaultSlotRoundTrips) {
     EXPECT_EQ(bus.fault_injector(), nullptr);
 }
 
-TEST(SocketCanBus, DISABLED_SendBeforeOpen) {
+TEST(SocketCanBus, SendBeforeOpen) {
     SocketCanBus bus{"vcan0"};
     aerotest::Message message;
     message.id = 1;
@@ -43,14 +43,14 @@ TEST(SocketCanBus, DISABLED_SendBeforeOpen) {
     EXPECT_FALSE(bus.is_open());
 }
 
-TEST(SocketCanBus, DISABLED_CloseWhenClosedIsOk) {
+TEST(SocketCanBus, CloseWhenClosedIsOk) {
     SocketCanBus bus{"vcan0"};
     const Status status = bus.close();
     EXPECT_TRUE(status.ok()) << status.detail;
     EXPECT_FALSE(bus.is_open());
 }
 
-TEST(SocketCanBus, DISABLED_RejectsEmptyName) {
+TEST(SocketCanBus, RejectsEmptyName) {
     SocketCanBus bus{""};
     const Status status = bus.open();
     EXPECT_EQ(status.code, Error::InvalidArgument);

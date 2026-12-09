@@ -46,7 +46,7 @@ TEST(YamlScenarioParser, ExampleFilesAreInTheTree) {
     }
 }
 
-TEST(YamlScenarioParser, DISABLED_ParsesInlineSend) {
+TEST(YamlScenarioParser, ParsesInlineSend) {
     constexpr std::string_view kYaml = R"(name: inline
 steps:
   - name: ping
@@ -72,7 +72,7 @@ steps:
     EXPECT_EQ(scenario.steps[0].message.data, bytes({1, 2}));
 }
 
-TEST(YamlScenarioParser, DISABLED_ParsesAirDataSmokeFile) {
+TEST(YamlScenarioParser, ParsesAirDataSmokeFile) {
     Scenario scenario;
     YamlScenarioParser parser;
     ASSERT_TRUE(parser.parse_file(scenario_path("air_data_smoke.yaml"), scenario).ok());
@@ -97,7 +97,7 @@ TEST(YamlScenarioParser, DISABLED_ParsesAirDataSmokeFile) {
     EXPECT_EQ(scenario.steps[1].message.data, bytes({100, 0, 50, 0}));
 }
 
-TEST(YamlScenarioParser, DISABLED_ParsesEngineDropFile) {
+TEST(YamlScenarioParser, ParsesEngineDropFile) {
     Scenario scenario;
     YamlScenarioParser parser;
     ASSERT_TRUE(parser.parse_file(scenario_path("engine_drop.yaml"), scenario).ok());
@@ -119,7 +119,7 @@ TEST(YamlScenarioParser, DISABLED_ParsesEngineDropFile) {
     EXPECT_EQ(scenario.steps[2].timeout, std::chrono::milliseconds{20});
 }
 
-TEST(YamlScenarioParser, DISABLED_RejectsMissingName) {
+TEST(YamlScenarioParser, RejectsMissingName) {
     Scenario scenario;
     scenario.name = "untouched";
     YamlScenarioParser parser;
@@ -128,7 +128,7 @@ TEST(YamlScenarioParser, DISABLED_RejectsMissingName) {
     EXPECT_EQ(scenario.name, "untouched");
 }
 
-TEST(YamlScenarioParser, DISABLED_RejectsUnknownStep) {
+TEST(YamlScenarioParser, RejectsUnknownStep) {
     constexpr std::string_view kYaml = R"(name: bad
 steps:
   - sleep: 1
@@ -141,7 +141,7 @@ steps:
     EXPECT_EQ(scenario.name, "untouched");
 }
 
-TEST(YamlScenarioParser, DISABLED_RejectsByteOver255) {
+TEST(YamlScenarioParser, RejectsByteOver255) {
     constexpr std::string_view kYaml = R"(name: bad
 steps:
   - send:
@@ -156,7 +156,7 @@ steps:
     EXPECT_EQ(scenario.name, "untouched");
 }
 
-TEST(YamlScenarioParser, DISABLED_RejectsUnknownSubsystem) {
+TEST(YamlScenarioParser, RejectsUnknownSubsystem) {
     constexpr std::string_view kYaml = R"(name: bad
 subsystems:
   - radio
@@ -170,7 +170,7 @@ steps: []
     EXPECT_EQ(scenario.name, "untouched");
 }
 
-TEST(YamlScenarioParser, DISABLED_MissingFileLeavesScenarioUnchanged) {
+TEST(YamlScenarioParser, MissingFileLeavesScenarioUnchanged) {
     Scenario scenario;
     scenario.name = "untouched";
     YamlScenarioParser parser;

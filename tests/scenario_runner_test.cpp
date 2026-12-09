@@ -54,7 +54,7 @@ TEST(ScenarioRunner, SlotStartsEmpty) {
     EXPECT_EQ(runner.subsystem_count(), 0u);
 }
 
-TEST(ScenarioRunner, DISABLED_RefusesAClosedBus) {
+TEST(ScenarioRunner, RefusesAClosedBus) {
     LoopbackBus bus;
     TestRunner checks{bus};
     FaultInjector faults;
@@ -72,7 +72,7 @@ TEST(ScenarioRunner, DISABLED_RefusesAClosedBus) {
     EXPECT_TRUE(result.checks.empty());
 }
 
-TEST(ScenarioRunner, DISABLED_RefusesAMismatchedBusName) {
+TEST(ScenarioRunner, RefusesAMismatchedBusName) {
     LoopbackBus bus;
     TestRunner checks{bus};
     FaultInjector faults;
@@ -89,7 +89,7 @@ TEST(ScenarioRunner, DISABLED_RefusesAMismatchedBusName) {
     EXPECT_EQ(result.scenario_name, "untouched");
 }
 
-TEST(ScenarioRunner, DISABLED_WaitRecordsAPass) {
+TEST(ScenarioRunner, WaitRecordsAPass) {
     LoopbackBus bus;
     ASSERT_TRUE(bus.open().ok());
     TestRunner checks{bus};
@@ -116,7 +116,7 @@ TEST(ScenarioRunner, DISABLED_WaitRecordsAPass) {
     EXPECT_TRUE(result.passed());
 }
 
-TEST(ScenarioRunner, DISABLED_AirDataSmokeRecordsTheRequirement) {
+TEST(ScenarioRunner, AirDataSmokeRecordsTheRequirement) {
     LoopbackBus bus;
     ASSERT_TRUE(bus.open().ok());
     AirDataSubsystem air;
@@ -150,7 +150,7 @@ TEST(ScenarioRunner, DISABLED_AirDataSmokeRecordsTheRequirement) {
     EXPECT_TRUE(result.checks[1].passed);
 }
 
-TEST(ScenarioRunner, DISABLED_EngineDropPassesWhenTheReplyIsAbsent) {
+TEST(ScenarioRunner, EngineDropPassesWhenTheReplyIsAbsent) {
     LoopbackBus bus;
     ASSERT_TRUE(bus.open().ok());
     EngineSubsystem engine;
