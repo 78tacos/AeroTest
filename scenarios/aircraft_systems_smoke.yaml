@@ -1,0 +1,69 @@
+# Synthetic 5-subsystem aircraft smoke scenario. Not real aircraft data.
+# Exercises engine (512->513), fuel (768->769), navigation (1024->1025),
+# flight-control (1280->1281), and landing-gear (1536->1537).
+
+name: aircraft-systems-smoke
+description: Verifies all five independent synthetic aircraft subsystems reply on the CAN bus.
+bus: loopback
+subsystems:
+  - engine
+  - fuel
+  - navigation
+  - flight-control
+  - landing-gear
+steps:
+  - name: poll engine
+    requirement: REQ-SYS-001
+    send:
+      id: 512
+      data: []
+  - name: engine telemetry
+    requirement: REQ-SYS-001
+    expect:
+      id: 513
+      data: [96, 9, 90, 0]
+      timeout_ms: 20
+  - name: poll fuel
+    requirement: REQ-SYS-001
+    send:
+      id: 768
+      data: []
+  - name: fuel telemetry
+    requirement: REQ-SYS-001
+    expect:
+      id: 769
+      data: [75, 1, 164, 1]
+      timeout_ms: 20
+  - name: poll navigation
+    requirement: REQ-SYS-001
+    send:
+      id: 1024
+      data: []
+  - name: navigation telemetry
+    requirement: REQ-SYS-001
+    expect:
+      id: 1025
+      data: [14, 1, 16, 39]
+      timeout_ms: 20
+  - name: poll flight control
+    requirement: REQ-SYS-001
+    send:
+      id: 1280
+      data: []
+  - name: flight control telemetry
+    requirement: REQ-SYS-001
+    expect:
+      id: 1281
+      data: [0, 50, 50, 50]
+      timeout_ms: 20
+  - name: poll landing gear
+    requirement: REQ-SYS-001
+    send:
+      id: 1536
+      data: []
+  - name: landing gear telemetry
+    requirement: REQ-SYS-001
+    expect:
+      id: 1537
+      data: [100, 1, 1]
+      timeout_ms: 20
