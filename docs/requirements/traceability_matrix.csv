@@ -12,3 +12,5 @@ REQ-TRACE-001,"Traceability matrix aggregates scenario results into verified/fai
 REQ-LOG-001,"Structured JSONL event logger records timestamp, run ID, severity, and hex payload",event_log,Unit test
 REQ-SYS-001,"Simulator supports five independent synthetic aircraft subsystems on the CAN bus",aircraft_subsystems,Automated YAML scenario
 REQ-429-001,"ARINC 429 decoder extracts octal labels, SDI, BNR data, SSM, and enforces odd parity",arinc429,Unit test and CLI demo
+REQ-PERSIST-001,"SQLite results store persists and retrieves scenario runs and checks",results_store,Persistence test
+REQ-CLK-001,"Deterministic simulation clock supports time scaling, pause/resume, and reset",sim_clock,Unit test
