@@ -15,3 +15,5 @@ All requirements below apply to synthetic laboratory simulation only. AeroTest i
 | `REQ-TEST-001` | Test executive parses YAML scenarios, runs steps headlessly, and exports JSON, JUnit XML, and Markdown reports. | `scenario_runner`, `results_writer` | Unit, integration & CLI test |
 | `REQ-TRACE-001` | Traceability matrix aggregates scenario JSON results and classifies requirements as verified, failed, or unverified. | `traceability` | Unit & CLI test |
 | `REQ-LOG-001` | Structured JSONL event logger records timestamp, run ID, severity, protocol, endpoints, message ID, hex payload, and detail. | `event_log` | Unit test |
+| `REQ-SYS-001` | Simulator supports five independent synthetic aircraft subsystems (engine, fuel, navigation, flight-control, landing-gear). | `aircraft_subsystems` | Automated YAML scenario |
+| `REQ-429-001` | ARINC 429 decoder extracts octal labels, SDI, signed BNR data, SSM, and rejects invalid parity words. | `arinc429` | Unit test & CLI demo |

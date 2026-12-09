@@ -26,6 +26,8 @@ add_executable(aerotest_tests
   scenario_runner_test.cpp
   results_writer_test.cpp
   mil1553_test.cpp
+  arinc429_test.cpp
+  aircraft_subsystems_test.cpp
   traceability_test.cpp
   event_log_test.cpp
 )
@@ -87,10 +89,24 @@ set_tests_properties(cli.run.engine_drop PROPERTIES
   LABELS "step2"
   PASS_REGULAR_EXPRESSION "engine-drop: PASSED"
 )
+add_test(
+  NAME cli.run.aircraft_systems_smoke
+  COMMAND $<TARGET_FILE:aerotest_cli> run "${CMAKE_SOURCE_DIR}/scenarios/aircraft_systems_smoke.yaml"
+  WORKING_DIRECTORY "${CMAKE_CURRENT_BINARY_DIR}"
+)
+set_tests_properties(cli.run.aircraft_systems_smoke PROPERTIES
+  LABELS "step7"
+  PASS_REGULAR_EXPRESSION "aircraft-systems-smoke: PASSED"
+)
 add_test(NAME cli.demo_1553 COMMAND $<TARGET_FILE:aerotest_cli> demo-1553)
 set_tests_properties(cli.demo_1553 PROPERTIES
   LABELS "step3"
   PASS_REGULAR_EXPRESSION "aerotest demo-1553: PASSED"
+)
+add_test(NAME cli.demo_429 COMMAND $<TARGET_FILE:aerotest_cli> demo-429)
+set_tests_properties(cli.demo_429 PROPERTIES
+  LABELS "step6"
+  PASS_REGULAR_EXPRESSION "aerotest demo-429: PASSED"
 )
 add_test(NAME cli.bench COMMAND $<TARGET_FILE:aerotest_cli> bench 200)
 set_tests_properties(cli.bench PROPERTIES
