@@ -9,6 +9,7 @@
 #include "aerotest/fault_injector.hpp"
 #include "aerotest/loopback_bus.hpp"
 #include "aerotest/mil1553.hpp"
+#include "aerotest/results_store.hpp"
 #include "aerotest/results_writer.hpp"
 #include "aerotest/scenario_parser.hpp"
 #include "aerotest/scenario_runner.hpp"
@@ -19,12 +20,14 @@
 #include <algorithm>
 #include <charconv>
 #include <chrono>
+#include <ctime>
 #include <filesystem>
 #include <fstream>
 #include <iomanip>
 #include <iostream>
 #include <numeric>
 #include <optional>
+#include <sstream>
 #include <string>
 #include <string_view>
 #include <vector>
@@ -40,7 +43,8 @@ void print_help() {
                  "Usage:\n"
                  "  aerotest --help\n"
                  "  aerotest --version\n"
-                 "  aerotest run <scenario.yaml>\n"
+                 "  aerotest run <scenario.yaml> [--db <history.sqlite>]\n"
+                 "  aerotest history <history.sqlite>\n"
                  "  aerotest demo-1553\n"
                  "  aerotest demo-429\n"
                  "  aerotest trace <requirements.csv> <result.json...>\n"
@@ -49,7 +53,25 @@ void print_help() {
                  "The task lists are docs/step-1.md and docs/step-2.md.\n";
 }
 
-int run_scenario_command(const std::filesystem::path& scenario_path) {
+std::string current_utc_timestamp() {
+    const auto now = std::chrono::system_clock::now();
+    const std::time_t tt = std::chrono::system_clock::to_time_t(now);
+    std::tm utc_tm{};
+    gmtime_r(&tt, &utc_tm);
+    std::ostringstream oss;
+    oss << std::put_time(&utc_tm, "%Y-%m-%dT%H:%M:%SZ");
+    return oss.str();
+}
+
+std::string make_run_id(const std::string& scenario_name) {
+    const auto ns = std::chrono::duration_cast<std::chrono::nanoseconds>(
+                        std::chrono::system_clock::now().time_since_epoch())
+                        .count();
+    return scenario_name + "-" + std::to_string(ns);
+}
+
+int run_scenario_command(const std::filesystem::path& scenario_path,
+                         const std::optional<std::filesystem::path>& db_path) {
     aerotest::Scenario scenario;
     aerotest::YamlScenarioParser parser;
     const aerotest::Status parsed = parser.parse_file(scenario_path, scenario);
@@ -143,11 +165,50 @@ int run_scenario_command(const std::filesystem::path& scenario_path) {
         }
     }
 
+    if (db_path.has_value()) {
+        aerotest::ResultsStore store;
+        if (const aerotest::Status st = store.open(*db_path); !st.ok()) {
+            std::cerr << "aerotest: failed to open db '" << db_path->string() << "': " << st.detail
+                      << '\n';
+            return 2;
+        }
+        const std::string run_id = make_run_id(result.scenario_name);
+        if (const aerotest::Status st = store.save_run(run_id, current_utc_timestamp(), result);
+            !st.ok()) {
+            std::cerr << "aerotest: failed to save run: " << st.detail << '\n';
+            return 2;
+        }
+    }
+
     std::cout << "aerotest: " << result.scenario_name << ": "
               << (result.passed() ? "PASSED" : "FAILED") << " ("
               << (result.checks.size() - result.failure_count()) << '/' << result.checks.size()
               << " checks)\n";
     return result.passed() ? 0 : 1;
+}
+
+int run_history_command(const std::filesystem::path& db_path) {
+    aerotest::ResultsStore store;
+    if (const aerotest::Status st = store.open(db_path); !st.ok()) {
+        std::cerr << "aerotest: failed to open db '" << db_path.string() << "': " << st.detail
+                  << '\n';
+        return 2;
+    }
+
+    std::vector<aerotest::RunSummary> runs;
+    if (const aerotest::Status st = store.list_runs(runs); !st.ok()) {
+        std::cerr << "aerotest: failed to list runs: " << st.detail << '\n';
+        return 2;
+    }
+
+    std::cout << "| Run ID | Scenario | Timestamp (UTC) | Status | Checks |\n";
+    std::cout << "| --- | --- | --- | --- | --- |\n";
+    for (const aerotest::RunSummary& row : runs) {
+        std::cout << "| " << row.run_id << " | " << row.scenario_name << " | " << row.timestamp_utc
+                  << " | " << (row.passed ? "PASSED" : "FAILED") << " | "
+                  << (row.total_checks - row.failed_checks) << '/' << row.total_checks << " |\n";
+    }
+    return 0;
 }
 
 int run_demo_1553() {
@@ -220,7 +281,6 @@ int run_demo_429() {
         return 1;
     }
 
-    // Verify corrupted parity is rejected.
     aerotest::DecodedArinc429Telemetry rejected;
     const aerotest::Status bad_parity =
         aerotest::decode_arinc429_telemetry(raw ^ (1U << 31U), rejected);
@@ -353,11 +413,22 @@ int main(int argc, char** argv) {
     if (argc >= 2) {
         const std::string_view cmd{argv[1]};
         if (cmd == "run") {
+            if (argc == 3) {
+                return run_scenario_command(std::filesystem::path{argv[2]}, std::nullopt);
+            }
+            if (argc == 5 && std::string_view{argv[3]} == "--db") {
+                return run_scenario_command(std::filesystem::path{argv[2]},
+                                            std::filesystem::path{argv[4]});
+            }
+            std::cerr << "aerotest: usage: aerotest run <scenario.yaml> [--db <history.sqlite>]\n";
+            return 2;
+        }
+        if (cmd == "history") {
             if (argc != 3) {
-                std::cerr << "aerotest: usage: aerotest run <scenario.yaml>\n";
+                std::cerr << "aerotest: usage: aerotest history <history.sqlite>\n";
                 return 2;
             }
-            return run_scenario_command(std::filesystem::path{argv[2]});
+            return run_history_command(std::filesystem::path{argv[2]});
         }
         if (cmd == "demo-1553") {
             if (argc != 2) {

@@ -17,3 +17,5 @@ All requirements below apply to synthetic laboratory simulation only. AeroTest i
 | `REQ-LOG-001` | Structured JSONL event logger records timestamp, run ID, severity, protocol, endpoints, message ID, hex payload, and detail. | `event_log` | Unit test |
 | `REQ-SYS-001` | Simulator supports five independent synthetic aircraft subsystems (engine, fuel, navigation, flight-control, landing-gear). | `aircraft_subsystems` | Automated YAML scenario |
 | `REQ-429-001` | ARINC 429 decoder extracts octal labels, SDI, signed BNR data, SSM, and rejects invalid parity words. | `arinc429` | Unit test & CLI demo |
+| `REQ-PERSIST-001` | SQLite results store persists scenario runs and individual check records and retrieves them by run ID or history list. | `results_store` | Persistence test & CLI |
+| `REQ-CLK-001` | Deterministic simulation clock supports configurable time scale, pause/resume, reset, and rejects invalid scale/deltas. | `sim_clock` | Unit test |

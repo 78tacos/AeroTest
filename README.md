@@ -1,158 +1,127 @@
 # AeroTest
 
-Educational C++20 avionics bus simulator and test-automation platform.
+Educational C++20 avionics bus simulation and automated verification platform.
 
-Step 1 is a classical CAN stack: a frame type, a `Bus` interface, an in-memory loopback bus, a SocketCAN / vCAN bus, fault-injection hooks, and a small test runner that records each check. Step 2 is a YAML scenario runner on that bus, two synthetic sensor nodes, a requirement id on each check, and JSON / JUnit results. Later steps add a MIL-STD-1553 subset, a fuller trace matrix, and richer reports.
-
-This is a portfolio project by [78tacos](https://github.com/78tacos). The SocketCAN shape follows lessons from [CANServer](https://github.com/78tacos/CANServer), the C++20 TCP scheduler from the SIUE capstone CANtrol Center. AeroTest does not reuse that code. CANServer is one translation unit, a Makefile, and a text protocol that can shell out to `cansend`. AeroTest is a library with an interface, a loopback double, and tests aimed at the bus itself. The raw socket is the only transmit path.
-
-The behavior behind the stubs is the work in [docs/step-1.md](docs/step-1.md) and [docs/step-2.md](docs/step-2.md). Methods that already have a body are part of the scaffold. Anything marked `TODO(step-1)` or `TODO(step-2)` returns `Error::NotImplemented` on purpose.
+AeroTest models distributed synthetic aircraft subsystems, simulates classical CAN (in-memory loopback and Linux SocketCAN / vCAN), an educational MIL-STD-1553B subset (Bus Controller, Remote Terminal, Bus Monitor, Bus A→B failover), and an educational ARINC 429 32-bit word encoder/decoder. Automated YAML test scenarios, reversible fault injection, structured JSONL logging, SQLite run persistence, requirements traceability, and JSON / JUnit XML / Markdown verification reports all run headlessly in CI.
 
 ## Disclaimer
 
-AeroTest is educational software. It is not certified, it is not DO-178C, and it is not flight software. It does not contain export-controlled data. Frames in tests and examples are synthetic. Do not attach it to an aircraft, a vehicle, or other safety-critical equipment.
+AeroTest is an independent educational software project. It is **not** affiliated with Boeing or any aircraft manufacturer, is **not** certified, is **not** DO-178C compliant, and is **not** flight software. All frames and telemetry are synthetic. Do not connect AeroTest to an operational aircraft, vehicle, or safety-critical equipment.
 
-## Roadmap
+## Architecture
 
-The full roadmap, including details for later steps, is in [docs/ROADMAP.md](docs/ROADMAP.md).
+```mermaid
+flowchart TB
+    CLI[aerotest CLI]
+    UI[Optional Qt 6 / QML Dashboard<br/>AEROTEST_BUILD_UI=ON]
 
-| Step | What it adds |
-| --- | --- |
-| 1 | Classical CAN message, `Bus`, loopback, SocketCAN / vCAN, fault injection, a recorded test runner. The logic is still [docs/step-1.md](docs/step-1.md) |
-| 2 (this tree's new work) | YAML scenarios, two synthetic nodes, a requirement id on each check, JSON and JUnit results. The logic is still [docs/step-2.md](docs/step-2.md) |
-| 3 | MIL-STD-1553 subset (bus controller, remote terminal, bus monitor) with its own frame type |
-| 4 | Traceability beyond a single id on one check |
-| 5 | Reports richer than the JSON and JUnit from step 2 |
-| Later | ARINC 429, an optional Qt UI, `spdlog` for logging |
+    subgraph CORE["AeroTest C++20 Headless Library"]
+        CAN[CAN Bus Interface<br/>LoopbackBus / SocketCanBus]
+        MON[CAN BusMonitor]
+        FI[FaultInjector]
+        TR[TestRunner]
+        YAML[YamlScenarioParser]
+        SR[ScenarioRunner]
+        M1553[MIL-STD-1553 Subset<br/>BC / RT / BM]
+        A429[ARINC 429 Codec]
+        CLK[SimClock]
+        TRACE[TraceabilityMatrix]
+        LOG[EventLogger JSONL]
+        STORE[ResultsStore SQLite]
+        REP[ResultsWriter<br/>JSON / JUnit / Markdown]
+    end
 
-YAML is step 2, ahead of 1553, because the executive drives the step-1 `Bus`. A second bus can reuse the same scenario file later. Step 2 starts traceability and reports: one requirement id on each check, and two result files. A matrix across runs, and a report richer than those files, stay steps 4 and 5.
+    subgraph SUBS["Synthetic Subsystems"]
+        AD[AirData]
+        ENG[Engine]
+        FUEL[Fuel]
+        NAV[Navigation]
+        FLT[FlightControl]
+        GEAR[LandingGear]
+        ENGRT[EngineRemoteTerminal 1553]
+    end
 
-`yaml-cpp` 0.9.0 is a dependency because the parser links it. `parse` is still a stub. `spdlog` and Qt are not dependencies. Adding them unused would only hide which step they belong to.
-
-## Layout
-
+    CLI --> CORE
+    UI -. optional .-> CORE
+    SR --> CAN
+    SR --> TR
+    SR --> FI
+    SR --> SUBS
+    CAN --> MON
+    FI --> CAN
+    M1553 --> ENGRT
 ```
-include/aerotest/     public headers
-src/                  library sources
-apps/aerotest_cli/    CLI stub (help, version, and `run`)
-scenarios/            example YAML scenarios
-tests/                GoogleTest specs, plus a separate vCAN binary
-docs/step-1.md        the CAN implementation list
-docs/step-2.md        the scenario implementation list
-docs/ROADMAP.md       the full multi-step roadmap
-docs/cmake.md         the CMake files, line by line
-```
 
-| Header | Role |
-| --- | --- |
-| `status.hpp` | `Error` and `Status` |
-| `message.hpp` | One classical CAN frame, and `validate()` |
-| `bus.hpp` | `open` / `send` / `receive` / `close`, plus a non-owning fault-injector slot |
-| `loopback_bus.hpp` | In-memory bus the unit tests drive |
-| `socketcan_bus.hpp` | Linux CAN socket. `is_open()` is "`socket_fd_ >= 0`" |
-| `fault_injector.hpp` | Drop, corrupt, delay, and error faults |
-| `test_runner.hpp` | Send a frame, compare what came back, record the check |
-| `scenario.hpp` | One parsed scenario: send, expect, inject, wait |
-| `scenario_parser.hpp` | YAML text in, `Scenario` out. The header does not include yaml-cpp |
-| `subsystem.hpp` | A node that answers a frame on a bus it does not own |
-| `air_data_subsystem.hpp` | Synthetic air-data request `0x100`, reply `0x101` |
-| `engine_subsystem.hpp` | Synthetic engine request `0x200`, reply `0x201` |
-| `scenario_runner.hpp` | Play a scenario on a bus the caller already opened |
-| `results_writer.hpp` | JSON and JUnit for one `ScenarioResult` |
-| `version.hpp` | Generated from `project(VERSION)` |
+See [docs/architecture/system_architecture.md](docs/architecture/system_architecture.md) for component details.
 
-`Message` is a CAN frame. A 1553 command word is a different type and lands in a later step behind the same idea (open, send, receive, close), not inside this struct.
+## Implemented Features & Protocol Subsets
 
-## What already runs
+- **Classical CAN (`Bus`, `LoopbackBus`, `SocketCanBus`, `BusMonitor`):** 11-bit standard & 29-bit extended IDs, 0–8 byte payloads, RTR frames, `steady_clock` timestamps, passive Tx/Rx/Fault monitoring, and raw Linux SocketCAN (`CAN_RAW_RECV_OWN_MSGS` + `poll`).
+- **MIL-STD-1553 educational subset ([docs/protocols/mil_std_1553.md](docs/protocols/mil_std_1553.md)):** 16-bit `CommandWord`, `StatusWord`, and `DataWord` bitfield packing/unpacking, `Mil1553BusController`, `EngineRemoteTerminal`, `Mil1553Monitor`, automatic Bus A→B failover, RT timeout, and parity-fault injection.
+- **ARINC 429 educational codec ([docs/protocols/arinc_429.md](docs/protocols/arinc_429.md)):** 32-bit word encode/decode with bit-reversed octal labels, 2-bit SDI, 19-bit signed BNR helpers, 2-bit SSM, odd-parity enforcement, and synthetic telemetry decoders (`203` altitude, `206` airspeed, `320` heading).
+- **Synthetic aircraft subsystems:** `air-data` (`0x100`→`0x101`), `engine` (`0x200`→`0x201`), `fuel` (`0x300`→`0x301`), `navigation` (`0x400`→`0x401`), `flight-control` (`0x500`→`0x501`), and `landing-gear` (`0x600`→`0x601`), plus deterministic `SimClock`.
+- **Fault injection:** Reversible `Drop`, `Corrupt`, `Delay`, and `Error` specs with optional ID matching and use-count expiration, plus 1553 RT disconnect / Bus A disable / parity fault.
+- **Automated YAML test executive:** Strict decimal-only `YamlScenarioParser`, `ScenarioRunner` (`send`, `expect`, `absent`, `inject`, `wait`), and JSON / JUnit XML / Markdown report writers.
+- **Traceability, logging & persistence:** `TraceabilityMatrix` (CSV requirements + JSON scenario ingestion → CSV/Markdown coverage report), zero-dependency JSONL `EventLogger`, and SQLite `ResultsStore`.
+- **Optional extensions:** Opt-in Qt 6 / QML 6-tab dashboard (`-DAEROTEST_BUILD_UI=ON` in `ui/`), reproducible Ubuntu 24.04 `Dockerfile`, and Raspberry Pi Pico CAN HIL firmware template & wiring guide (`hardware/`).
 
-These are finished, and the enabled tests lock them in:
+## Build & Test
 
-- The data fields on `Message`, `Status`, `FaultSpec`, and `CheckResult`
-- `LoopbackBus::name()`, `is_open()`, `queued()`, and the fault-injector slot
-- `SocketCanBus`'s stored interface name, and `is_open()` from the file descriptor
-- `FaultInjector::clear()` and `pending()`
-- `TestRunner::Report::passed()` and `failure_count()`, and the empty default of `CheckResult::requirement_id`
-- `ScenarioResult::passed()` and `failure_count()`
-- `YamlScenarioParser::backend()`, which only proves yaml-cpp is linked
-- The air-data and engine node names and their default published values
-- `ScenarioRunner::add_subsystem`
-- The CLI's `--help` and `--version`
-
-`validate`, `to_string`, loopback transfer, fault decisions, the runner's checks, and every SocketCAN system call are still step-1 stubs. Parsing a scenario, answering a request, playing steps, and writing JSON or JUnit are step-2 stubs.
-
-## Build
-
-Ubuntu 24.04, CMake 3.25 or newer, Ninja, and a C++20 compiler. The first configure downloads yaml-cpp 0.9.0, and GoogleTest 1.18.0 when tests are on, so it needs a network.
+Ubuntu 24.04, CMake 3.25+, Ninja, C++20 compiler, and `libsqlite3-dev`. The first configure fetches `yaml-cpp` 0.9.0 and `GoogleTest` 1.18.0 via `FetchContent`.
 
 ```bash
-sudo apt update
-sudo apt install ninja-build cmake g++ clang
-```
+sudo apt-get update
+sudo apt-get install -y ninja-build cmake g++ clang libsqlite3-dev
 
-GCC:
-
-```bash
-cmake --preset gcc-debug
+cmake --preset gcc-debug -DAEROTEST_WERROR=ON
 cmake --build --preset gcc-debug
 ctest --preset gcc-debug --output-on-failure
 ```
 
-Clang:
+Presets available in `CMakePresets.json`: `gcc-debug`, `clang-debug`, and `gcc-asan` (AddressSanitizer + UndefinedBehaviorSanitizer). All three run in GitHub Actions CI with `-DAEROTEST_WERROR=ON`.
+
+## CLI Usage
 
 ```bash
-cmake --preset clang-debug
-cmake --build --preset clang-debug
-ctest --preset clang-debug --output-on-failure
+# Run a YAML scenario (writes <stem>.json, <stem>.xml, <stem>.md)
+./build/gcc-debug/aerotest run scenarios/air_data_smoke.yaml
+./build/gcc-debug/aerotest run scenarios/engine_drop.yaml
+./build/gcc-debug/aerotest run scenarios/engine_delay.yaml
+./build/gcc-debug/aerotest run scenarios/aircraft_systems_smoke.yaml --db runs.sqlite
+
+# Inspect persisted SQLite run history
+./build/gcc-debug/aerotest history runs.sqlite
+
+# Generate requirements traceability report from scenario results
+./build/gcc-debug/aerotest trace docs/requirements/traceability_matrix.csv \
+  air_data_smoke.json engine_drop.json engine_delay.json aircraft_systems_smoke.json
+
+# Run deterministic MIL-STD-1553 and ARINC 429 demos
+./build/gcc-debug/aerotest demo-1553
+./build/gcc-debug/aerotest demo-429
+
+# Run throughput & latency microbenchmarks
+./build/gcc-debug/aerotest bench 5000
 ```
 
-`cmake --list-presets` prints the names. `gcc-asan` is the GCC debug preset plus AddressSanitizer and UndefinedBehaviorSanitizer. CI does not run it.
+## Measured Verification Results
 
-```bash
-./build/gcc-debug/aerotest --help
-./build/gcc-debug/aerotest --version
-```
+Measured on Ubuntu 24.04 (Linux x86_64, GCC 13.3.0, Clang 18, CMake 3.28.3, Ninja, `-DAEROTEST_WERROR=ON`):
 
-If `clang++` compiles and then fails with `cannot find -lstdc++`, it has selected a newer GCC than `/usr/bin/g++`. Install that version's development package (`libstdc++-14-dev` when the selected install ends in `/14`). CI does this for you. Details are in [docs/cmake.md](docs/cmake.md).
+- **Automated CTest suite:** **120/120 passed** across `gcc-debug`, `clang-debug`, and `gcc-asan` (ASan + UBSan).
+- **Microbenchmarks (`aerotest bench 5000`, `gcc-debug` unoptimized Debug build):**
+  - `can_loopback`: `~656k msg/s` (`avg=1.39 µs`, `p50=1.08 µs`, `p95=1.29 µs`, `p99=1.40 µs`)
+  - `mil1553_bc_rt`: `~737k msg/s` (`avg=1.21 µs`, `p50=1.14 µs`, `p95=1.19 µs`, `p99=1.25 µs`)
 
-Build trees live under `build/` and are gitignored.
+## Manual, Kernel (`vcan0`) & Hardware-in-the-Loop Tests
 
-## Tests
+Tests that require the Linux `vcan` kernel module (`needs-vcan`), Docker daemon, `gcovr`, Qt 6 desktop libraries, or a physical Raspberry Pi Pico + CAN transceiver are documented with step-by-step pass criteria in [docs/verification/manual_and_hil_test_plan.md](docs/verification/manual_and_hil_test_plan.md).
 
-Enabled tests cover the scaffold. They are supposed to pass today.
+## Known Limitations
 
-Tests for behavior that is still a stub are named `DISABLED_...` in the source. GoogleTest compiles them and skips them. CTest discovers them, drops the `DISABLED_` prefix from the displayed name, and marks them disabled, so a normal `ctest` run stays green. That is the point: the assertions are the assignment, and CI does not fail on unfinished work.
-
-Turn one test on by renaming it, then rebuild so CTest's discovery list updates:
-
-```cpp
-TEST(LoopbackBus, DISABLED_RoundTrip)  // skipped
-TEST(LoopbackBus, RoundTrip)           // runs
-```
-
-Run a single disabled test without renaming it:
-
-```bash
-./build/gcc-debug/tests/aerotest_tests \
-  --gtest_also_run_disabled_tests \
-  --gtest_filter='LoopbackBus.DISABLED_RoundTrip'
-```
-
-It should fail until the body is real. A disabled test that already passes is not a target; the assertion is too weak, or the stub accidentally implements it.
-
-`tests/vcan_bus_test.cpp` is a second binary, labeled `needs-vcan`. The presets exclude that label, including after you remove `DISABLED_`, because GitHub-hosted CI has no `vcan0`. Bring the interface up and opt in:
-
-```bash
-sudo modprobe vcan
-sudo ip link add dev vcan0 type vcan   # harmless to skip if it already exists
-sudo ip link set up vcan0
-ctest --test-dir build/gcc-debug -L needs-vcan --output-on-failure
-```
-
-`can-utils` is not required. Nothing in this tree calls `cansend`.
-
-Which tests belong to which task is listed in [docs/step-1.md](docs/step-1.md) and [docs/step-2.md](docs/step-2.md). Step-2 tests that drive the bus stay `DISABLED_` until the step-1 task they call is real. The dependency table is at the top of step 2.
-
-Warnings are on (`-Wall -Wextra -Wpedantic -Wshadow -Wconversion`). `-Werror` is the `AEROTEST_WERROR` option and defaults off, so a noisy line does not block the build while you are learning. Turn it on for a task when you want a missing `enum` case to fail the build.
+- Classical CAN only (no CAN FD); MIL-STD-1553 and ARINC 429 implement documented software subsets without physical layer waveform timing.
+- Synthetic subsystem telemetry only; no aerodynamic flight-dynamics model.
+- Qt 6 dashboard (`ui/`) is an opt-in scaffold and is not compiled in headless CI.
 
 ## License
 

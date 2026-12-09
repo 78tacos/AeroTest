@@ -25,6 +25,7 @@ if(NOT CMAKE_BUILD_TYPE AND NOT CMAKE_CONFIGURATION_TYPES)
 endif()
 
 option(AEROTEST_BUILD_TESTS "Build GoogleTest targets" ON)
+option(AEROTEST_BUILD_UI "Build optional Qt 6 / QML dashboard (requires Qt 6)" OFF)
 option(AEROTEST_WARNINGS "Turn on a useful warning set" ON)
 option(AEROTEST_WERROR "Treat warnings as errors" OFF)
 option(AEROTEST_SANITIZERS "AddressSanitizer and UndefinedBehaviorSanitizer" OFF)
@@ -66,9 +67,11 @@ configure_file(
 # the property is forced off again after it is fetched.
 set(CMAKE_CXX_SCAN_FOR_MODULES OFF)
 
+find_package(SQLite3 REQUIRED)
+
 # yaml-cpp is linked by the scenario parser. Public headers do not include it.
 # Its tests, tools, contrib, and install rules stay off. docs/cmake.md walks
-# each line. The parse function itself is still a stub.
+# each line.
 include(FetchContent)
 FetchContent_Declare(
   yaml-cpp
@@ -107,13 +110,15 @@ add_library(aerotest
   src/engine_subsystem.cpp
   src/scenario_runner.cpp
   src/results_writer.cpp
+  src/results_store.cpp
   src/mil1553.cpp
   src/arinc429.cpp
   src/aircraft_subsystems.cpp
+  src/sim_clock.cpp
   src/traceability.cpp
   src/event_log.cpp
 )
-target_link_libraries(aerotest PRIVATE yaml-cpp::yaml-cpp)
+target_link_libraries(aerotest PRIVATE yaml-cpp::yaml-cpp SQLite::SQLite3)
 # The namespaced name is what tests link, same as an installed package would.
 add_library(aerotest::aerotest ALIAS aerotest)
 
@@ -128,6 +133,10 @@ add_executable(aerotest_cli apps/aerotest_cli/main.cpp)
 set_target_properties(aerotest_cli PROPERTIES OUTPUT_NAME aerotest)
 target_link_libraries(aerotest_cli PRIVATE aerotest::aerotest)
 aerotest_set_warnings(aerotest_cli)
+
+if(AEROTEST_BUILD_UI)
+  add_subdirectory(ui)
+endif()
 
 if(AEROTEST_BUILD_TESTS)
   enable_testing()
